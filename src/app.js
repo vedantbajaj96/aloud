@@ -55,22 +55,36 @@ function updateHeaderAvatar(user) {
   }
 }
 
-const googleProvider = new firebase.auth.GoogleAuthProvider();
-googleProvider.addScope('https://www.googleapis.com/auth/drive.appdata');
-
+// Sign in via GIS → Firebase credential (avoids Firebase popup/redirect handler)
 document.getElementById('google-signin-btn').addEventListener('click', async () => {
   const btn = document.getElementById('google-signin-btn');
-  btn.disabled = true; btn.textContent = 'Redirecting to Google…';
+  btn.disabled = true; btn.textContent = 'Signing in…';
   try {
-    await fbAuth.signInWithRedirect(googleProvider);
+    await loadGIS();
+    google.accounts.id.initialize({
+      client_id: gClientId,
+      callback: async resp => {
+        try {
+          const cred = firebase.auth.GoogleAuthProvider.credential(resp.credential);
+          await fbAuth.signInWithCredential(cred);
+        } catch (e) {
+          console.error('Firebase credential error:', e);
+          btn.disabled = false; btn.textContent = 'Continue with Google';
+        }
+      },
+      auto_select: false,
+      cancel_on_tap_outside: true
+    });
+    google.accounts.id.prompt(n => {
+      if (n.isNotDisplayed() || n.isSkippedMoment()) {
+        btn.disabled = false; btn.textContent = 'Continue with Google';
+      }
+    });
   } catch (e) {
     btn.disabled = false; btn.textContent = 'Continue with Google';
-    console.error('Sign in failed:', e);
+    console.error('GIS error:', e);
   }
 });
-
-// Pick up the result when the page loads after a Google redirect
-fbAuth.getRedirectResult().catch(e => console.error('Redirect result:', e));
 
 document.getElementById('user-avatar').addEventListener('click', async () => {
   if (confirm('Sign out of Aloud?')) {
