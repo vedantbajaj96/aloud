@@ -55,31 +55,33 @@ function updateHeaderAvatar(user) {
   }
 }
 
-// Sign in via GIS → Firebase credential (avoids Firebase popup/redirect handler)
+// Sign in via GIS OAuth popup → Firebase credential
 document.getElementById('google-signin-btn').addEventListener('click', async () => {
   const btn = document.getElementById('google-signin-btn');
   btn.disabled = true; btn.textContent = 'Signing in…';
   try {
     await loadGIS();
-    google.accounts.id.initialize({
+    const client = google.accounts.oauth2.initTokenClient({
       client_id: gClientId,
+      scope: 'openid email profile https://www.googleapis.com/auth/drive.appdata',
       callback: async resp => {
+        if (resp.error) {
+          btn.disabled = false; btn.textContent = 'Continue with Google';
+          return;
+        }
         try {
-          const cred = firebase.auth.GoogleAuthProvider.credential(resp.credential);
+          // Use the access token to sign into Firebase
+          const cred = firebase.auth.GoogleAuthProvider.credential(null, resp.access_token);
           await fbAuth.signInWithCredential(cred);
+          // Store drive token so onboarding Drive step works immediately
+          gToken = resp.access_token;
         } catch (e) {
-          console.error('Firebase credential error:', e);
+          console.error('Firebase sign-in error:', e);
           btn.disabled = false; btn.textContent = 'Continue with Google';
         }
-      },
-      auto_select: false,
-      cancel_on_tap_outside: true
-    });
-    google.accounts.id.prompt(n => {
-      if (n.isNotDisplayed() || n.isSkippedMoment()) {
-        btn.disabled = false; btn.textContent = 'Continue with Google';
       }
     });
+    client.requestAccessToken({ prompt: 'consent' });
   } catch (e) {
     btn.disabled = false; btn.textContent = 'Continue with Google';
     console.error('GIS error:', e);
