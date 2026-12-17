@@ -55,36 +55,13 @@ function updateHeaderAvatar(user) {
   }
 }
 
-// Pre-load GIS so requestAccessToken opens synchronously in the click handler
-let signinTokenClient = null;
-loadGIS().then(() => {
-  signinTokenClient = google.accounts.oauth2.initTokenClient({
-    client_id: gClientId,
-    scope: 'openid email profile',
-    callback: async resp => {
-      const btn = document.getElementById('google-signin-btn');
-      if (resp.error) {
-        btn.disabled = false; btn.textContent = 'Continue with Google';
-        return;
-      }
-      try {
-        const cred = firebase.auth.GoogleAuthProvider.credential(null, resp.access_token);
-        await fbAuth.signInWithCredential(cred);
-        gToken = resp.access_token;
-      } catch (e) {
-        console.error('Firebase sign-in error:', e);
-        btn.disabled = false; btn.textContent = 'Continue with Google';
-      }
-    }
-  });
-}).catch(() => {});
-
-document.getElementById('google-signin-btn').addEventListener('click', () => {
+document.getElementById('google-signin-btn').addEventListener('click', async () => {
   const btn = document.getElementById('google-signin-btn');
   btn.disabled = true; btn.textContent = 'Signing in…';
-  if (signinTokenClient) {
-    signinTokenClient.requestAccessToken({ prompt: 'consent' });
-  } else {
+  try {
+    await fbAuth.signInWithPopup(new firebase.auth.GoogleAuthProvider());
+  } catch (e) {
+    console.error('Firebase sign-in error:', e);
     btn.disabled = false; btn.textContent = 'Continue with Google';
   }
 });
