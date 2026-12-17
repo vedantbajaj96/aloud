@@ -55,36 +55,37 @@ function updateHeaderAvatar(user) {
   }
 }
 
-// Sign in via GIS OAuth popup → Firebase credential
-document.getElementById('google-signin-btn').addEventListener('click', async () => {
+// Pre-load GIS so requestAccessToken opens synchronously in the click handler
+let signinTokenClient = null;
+loadGIS().then(() => {
+  signinTokenClient = google.accounts.oauth2.initTokenClient({
+    client_id: gClientId,
+    scope: 'openid email profile https://www.googleapis.com/auth/drive.appdata',
+    callback: async resp => {
+      const btn = document.getElementById('google-signin-btn');
+      if (resp.error) {
+        btn.disabled = false; btn.textContent = 'Continue with Google';
+        return;
+      }
+      try {
+        const cred = firebase.auth.GoogleAuthProvider.credential(null, resp.access_token);
+        await fbAuth.signInWithCredential(cred);
+        gToken = resp.access_token;
+      } catch (e) {
+        console.error('Firebase sign-in error:', e);
+        btn.disabled = false; btn.textContent = 'Continue with Google';
+      }
+    }
+  });
+}).catch(() => {});
+
+document.getElementById('google-signin-btn').addEventListener('click', () => {
   const btn = document.getElementById('google-signin-btn');
   btn.disabled = true; btn.textContent = 'Signing in…';
-  try {
-    await loadGIS();
-    const client = google.accounts.oauth2.initTokenClient({
-      client_id: gClientId,
-      scope: 'openid email profile https://www.googleapis.com/auth/drive.appdata',
-      callback: async resp => {
-        if (resp.error) {
-          btn.disabled = false; btn.textContent = 'Continue with Google';
-          return;
-        }
-        try {
-          // Use the access token to sign into Firebase
-          const cred = firebase.auth.GoogleAuthProvider.credential(null, resp.access_token);
-          await fbAuth.signInWithCredential(cred);
-          // Store drive token so onboarding Drive step works immediately
-          gToken = resp.access_token;
-        } catch (e) {
-          console.error('Firebase sign-in error:', e);
-          btn.disabled = false; btn.textContent = 'Continue with Google';
-        }
-      }
-    });
-    client.requestAccessToken({ prompt: 'consent' });
-  } catch (e) {
+  if (signinTokenClient) {
+    signinTokenClient.requestAccessToken({ prompt: 'consent' });
+  } else {
     btn.disabled = false; btn.textContent = 'Continue with Google';
-    console.error('GIS error:', e);
   }
 });
 
