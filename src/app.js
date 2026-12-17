@@ -1,12 +1,12 @@
 // ─── Firebase ────────────────────────────────
 const FIREBASE_CONFIG = {
-  apiKey:            "REPLACE_WITH_API_KEY",
-  authDomain:        "REPLACE_WITH_AUTH_DOMAIN",
-  projectId:         "REPLACE_WITH_PROJECT_ID",
-  storageBucket:     "REPLACE_WITH_STORAGE_BUCKET",
-  messagingSenderId: "REPLACE_WITH_MESSAGING_SENDER_ID",
-  appId:             "REPLACE_WITH_APP_ID",
-  measurementId:     "REPLACE_WITH_MEASUREMENT_ID"
+  apiKey:            "AIzaSyDIgEqhb5JFZc9CunYJJzPubQxOGwNlmEk",
+  authDomain:        "aloud-599c2.firebaseapp.com",
+  projectId:         "aloud-599c2",
+  storageBucket:     "aloud-599c2.firebasestorage.app",
+  messagingSenderId: "172270420954",
+  appId:             "1:172270420954:web:92b0b7ec17183e65a8f6e3",
+  measurementId:     "G-ZM0N5EC5T4"
 };
 
 firebase.initializeApp(FIREBASE_CONFIG);
