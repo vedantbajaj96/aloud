@@ -60,7 +60,7 @@ let signinTokenClient = null;
 loadGIS().then(() => {
   signinTokenClient = google.accounts.oauth2.initTokenClient({
     client_id: gClientId,
-    scope: 'openid email profile https://www.googleapis.com/auth/drive.appdata',
+    scope: 'openid email profile',
     callback: async resp => {
       const btn = document.getElementById('google-signin-btn');
       if (resp.error) {
