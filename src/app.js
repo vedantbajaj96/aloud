@@ -138,7 +138,9 @@ function obStart(user) {
     const av = document.getElementById('ob-avatar');
     av.style.backgroundImage = `url(${user.photoURL})`;
   }
-  document.getElementById('onboarding').classList.remove('hidden');
+  const ob = document.getElementById('onboarding');
+  ob.style.display = '';
+  ob.classList.remove('hidden');
   obGoTo(1);
 }
 
@@ -203,7 +205,9 @@ async function checkEncryptedKeyOnDrive() {
   const saved = await gdrivePull().catch(() => null);
   const enc   = saved && JSON.parse(localStorage.getItem('aloud_sync_el') || 'null');
   if (enc) {
-    document.getElementById('pin-unlock').classList.remove('hidden');
+    const pu = document.getElementById('pin-unlock');
+    pu.style.display = '';
+    pu.classList.remove('hidden');
   }
 }
 
