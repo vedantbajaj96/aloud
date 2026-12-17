@@ -12,7 +12,8 @@ const FIREBASE_CONFIG = {
 firebase.initializeApp(FIREBASE_CONFIG);
 const fbAuth      = firebase.auth();
 const fbDb        = firebase.firestore();
-const fbAnalytics = firebase.analytics();
+let fbAnalytics = null;
+try { fbAnalytics = firebase.analytics(); } catch (e) { fbAnalytics = { logEvent: () => {} }; }
 
 let currentUser = null;
 
