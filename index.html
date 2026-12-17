@@ -16,6 +16,141 @@
   <link rel="stylesheet" href="src/styles.css">
 </head>
 <body>
+<!-- Welcome screen -->
+<div id="welcome-screen" class="welcome-screen">
+  <div class="welcome-inner">
+    <div class="welcome-logo">
+      <div class="logo-bars">
+        <span class="logo-bar"></span>
+        <span class="logo-bar"></span>
+        <span class="logo-bar"></span>
+      </div>
+      <span class="logo-name">Aloud</span>
+    </div>
+    <h1 class="welcome-hl">Your words,<br>in your ear.</h1>
+    <p class="welcome-sub">A focused reading companion. Drop in any article, book, or note — Aloud reads it back with natural voices and word-by-word highlighting.</p>
+    <div class="welcome-features">
+      <div class="wf-item">
+        <div class="wf-icon">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+        </div>
+        <div><div class="wf-name">Word highlight</div><div class="wf-desc">Follow every word as it's read aloud</div></div>
+      </div>
+      <div class="wf-item">
+        <div class="wf-icon">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
+        </div>
+        <div><div class="wf-name">Natural voices</div><div class="wf-desc">AI-quality audio via ElevenLabs</div></div>
+      </div>
+      <div class="wf-item">
+        <div class="wf-icon">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        </div>
+        <div><div class="wf-name">Any format</div><div class="wf-desc">PDF, TXT, Markdown, or paste text</div></div>
+      </div>
+      <div class="wf-item">
+        <div class="wf-icon">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+        </div>
+        <div><div class="wf-name">Cross-device sync</div><div class="wf-desc">Resume anywhere via Google Drive</div></div>
+      </div>
+    </div>
+    <button id="google-signin-btn" class="google-btn">
+      <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.18 1.48-4.97 2.31-8.16 2.31-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+      Continue with Google
+    </button>
+    <p class="welcome-note">Free to use · No subscription required</p>
+  </div>
+</div>
+
+<!-- Onboarding overlay -->
+<div id="onboarding" class="onboarding hidden">
+  <div class="ob-inner">
+    <div class="ob-progress">
+      <div class="ob-dot active" data-step="1"></div>
+      <div class="ob-dot" data-step="2"></div>
+      <div class="ob-dot" data-step="3"></div>
+      <div class="ob-dot" data-step="4"></div>
+    </div>
+
+    <!-- Step 1: Welcome -->
+    <div class="ob-step active" id="ob-step-1">
+      <div class="ob-avatar" id="ob-avatar"></div>
+      <h2 class="ob-title" id="ob-welcome-name">Welcome to Aloud</h2>
+      <p class="ob-desc">Let's get you set up in two minutes. We'll add better voices and sync your reading across devices.</p>
+      <button class="ob-btn-primary" onclick="obNext()">Get started →</button>
+    </div>
+
+    <!-- Step 2: ElevenLabs -->
+    <div class="ob-step" id="ob-step-2">
+      <h2 class="ob-title">Better Voices <span style="font-size:14px;color:var(--text-3);font-family:var(--ff-ui);font-weight:400">(optional)</span></h2>
+      <p class="ob-desc">Aloud uses your device's built-in voice by default. For natural, human-quality audio, add an ElevenLabs API key — free to start (10,000 chars/month).</p>
+      <div class="ob-instructions">
+        <div class="ob-instruction-step"><span class="ob-step-num">1</span><span>Go to <strong>elevenlabs.io</strong> and create a free account</span></div>
+        <div class="ob-instruction-step"><span class="ob-step-num">2</span><span>Click your profile picture (top right) → <strong>Profile + API Key</strong></span></div>
+        <div class="ob-instruction-step"><span class="ob-step-num">3</span><span>Click <strong>Create API Key</strong> → name it "Aloud"</span></div>
+        <div class="ob-instruction-step"><span class="ob-step-num">4</span><span>Under Restrictions, set permission to <strong>Text to Speech</strong> only</span></div>
+        <div class="ob-instruction-step"><span class="ob-step-num">5</span><span>Copy the key and paste it below</span></div>
+      </div>
+      <input type="password" id="ob-el-key" class="ob-input" placeholder="Paste your ElevenLabs API key here">
+      <div class="ob-actions">
+        <button class="ob-btn-secondary" onclick="obSkipEl()">Skip for now</button>
+        <button class="ob-btn-primary" onclick="obElNext()">Continue →</button>
+      </div>
+    </div>
+
+    <!-- Step 3: PIN -->
+    <div class="ob-step" id="ob-step-3">
+      <h2 class="ob-title">Secure your key</h2>
+      <p class="ob-desc">Set a PIN to encrypt your API key before syncing it to Google Drive. You'll enter this once on each new device.</p>
+      <div class="pin-row">
+        <input type="password" id="ob-pin" class="ob-input" placeholder="Set a PIN (4–8 digits)" maxlength="8" inputmode="numeric">
+        <input type="password" id="ob-pin-confirm" class="ob-input" placeholder="Confirm your PIN" maxlength="8" inputmode="numeric">
+      </div>
+      <span id="ob-pin-error" class="ob-error"></span>
+      <div class="ob-actions">
+        <button class="ob-btn-secondary" onclick="obSkipPin()">Skip encryption</button>
+        <button class="ob-btn-primary" onclick="obPinNext()">Continue →</button>
+      </div>
+    </div>
+
+    <!-- Step 4: Drive -->
+    <div class="ob-step" id="ob-step-4">
+      <h2 class="ob-title">Sync across devices</h2>
+      <p class="ob-desc">Connect Google Drive to sync your reading position, settings, and API key between your phone and laptop automatically.</p>
+      <div class="ob-drive-status" id="ob-drive-status"></div>
+      <div class="ob-actions">
+        <button class="ob-btn-secondary" onclick="obSkipDrive()">Skip</button>
+        <button class="ob-btn-primary" id="ob-drive-btn" onclick="obConnectDrive()">Connect Google Drive</button>
+      </div>
+    </div>
+
+    <!-- Step 5: Done -->
+    <div class="ob-step" id="ob-step-5">
+      <div class="ob-done-icon">
+        <svg width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+      </div>
+      <h2 class="ob-title" id="ob-done-name">You're all set!</h2>
+      <p class="ob-desc" id="ob-done-desc">Drop in a file or paste any text to start listening.</p>
+      <button class="ob-btn-primary" onclick="obFinish()">Start reading →</button>
+    </div>
+  </div>
+</div>
+
+<!-- PIN unlock modal (new device with encrypted key on Drive) -->
+<div id="pin-unlock" class="pin-unlock hidden">
+  <div class="pin-unlock-card">
+    <h3>Enter your PIN</h3>
+    <p>Your ElevenLabs API key is encrypted on Drive. Enter your PIN to unlock it on this device.</p>
+    <input type="password" id="unlock-pin-input" class="ob-input" placeholder="Your PIN" maxlength="8" inputmode="numeric">
+    <div class="pin-unlock-error" id="unlock-pin-error"></div>
+    <div class="pin-unlock-actions">
+      <button class="ob-btn-secondary" onclick="document.getElementById('pin-unlock').classList.add('hidden')">Skip</button>
+      <button class="ob-btn-primary" onclick="obUnlockPin()">Unlock →</button>
+    </div>
+  </div>
+</div>
+
 <div id="app">
 
   <header class="header" id="header">
@@ -32,6 +167,7 @@
         <svg class="ico-moon" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"/></svg>
         <svg class="ico-sun"  width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 18a6 6 0 1 1 0-12 6 6 0 0 1 0 12zm0-2a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM11 1h2v3h-2V1zm0 19h2v3h-2v-3zM3.515 4.929l1.414-1.414L7.05 5.636 5.636 7.05 3.515 4.93zM16.95 18.364l1.414-1.414 2.121 2.121-1.414 1.414-2.121-2.121zm2.121-14.85 1.414 1.415-2.121 2.121-1.414-1.414 2.121-2.121zM5.636 16.95l1.414 1.414-2.121 2.121-1.414-1.414 2.121-2.121zM23 11v2h-3v-2h3zM4 11v2H1v-2h3z"/></svg>
       </button>
+      <button id="user-avatar" class="user-avatar" title="Sign out"></button>
       <button id="settings-btn" title="Settings">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M19.14 12.94c.04-.3.06-.61.06-.94s-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96a6.97 6.97 0 0 0-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.37 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.57 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
       </button>
@@ -206,6 +342,10 @@
   </div>
 </div>
 
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-analytics-compat.js"></script>
 <script src="src/app.js"></script>
 </body>
 </html>

@@ -1,3 +1,229 @@
+// ─── Firebase ────────────────────────────────
+const FIREBASE_CONFIG = {
+  apiKey:            "REPLACE_WITH_API_KEY",
+  authDomain:        "REPLACE_WITH_AUTH_DOMAIN",
+  projectId:         "REPLACE_WITH_PROJECT_ID",
+  storageBucket:     "REPLACE_WITH_STORAGE_BUCKET",
+  messagingSenderId: "REPLACE_WITH_MESSAGING_SENDER_ID",
+  appId:             "REPLACE_WITH_APP_ID",
+  measurementId:     "REPLACE_WITH_MEASUREMENT_ID"
+};
+
+firebase.initializeApp(FIREBASE_CONFIG);
+const fbAuth      = firebase.auth();
+const fbDb        = firebase.firestore();
+const fbAnalytics = firebase.analytics();
+
+let currentUser = null;
+
+async function logUserToFirestore(user) {
+  const ref  = fbDb.collection('users').doc(user.uid);
+  const snap = await ref.get();
+  const isFirst = !snap.exists;
+  await ref.set({
+    uid:       user.uid,
+    name:      user.displayName,
+    email:     user.email,
+    photo:     user.photoURL,
+    lastLogin: firebase.firestore.FieldValue.serverTimestamp(),
+    ...(isFirst ? { firstLogin: firebase.firestore.FieldValue.serverTimestamp() } : {})
+  }, { merge: true });
+  return isFirst;
+}
+
+function showWelcome() {
+  document.getElementById('welcome-screen').classList.remove('hidden');
+  document.getElementById('app').style.display = 'none';
+}
+
+function showMainApp() {
+  document.getElementById('welcome-screen').classList.add('hidden');
+  document.getElementById('app').style.display = '';
+}
+
+function updateHeaderAvatar(user) {
+  const av = document.getElementById('user-avatar');
+  if (!av) return;
+  if (user.photoURL) {
+    av.style.backgroundImage = `url(${user.photoURL})`;
+    av.style.backgroundSize  = 'cover';
+    av.textContent = '';
+  } else {
+    av.style.backgroundImage = '';
+    av.textContent = (user.displayName || '?')[0].toUpperCase();
+  }
+}
+
+document.getElementById('google-signin-btn').addEventListener('click', async () => {
+  const btn = document.getElementById('google-signin-btn');
+  btn.disabled = true; btn.textContent = 'Signing in…';
+  const provider = new firebase.auth.GoogleAuthProvider();
+  provider.addScope('https://www.googleapis.com/auth/drive.appdata');
+  try {
+    await fbAuth.signInWithPopup(provider);
+  } catch (e) {
+    btn.disabled = false;
+    btn.innerHTML = `<svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.18 1.48-4.97 2.31-8.16 2.31-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg> Continue with Google`;
+    console.error('Sign in failed:', e);
+  }
+});
+
+document.getElementById('user-avatar').addEventListener('click', async () => {
+  if (confirm('Sign out of Aloud?')) {
+    await fbAuth.signOut();
+  }
+});
+
+fbAuth.onAuthStateChanged(async (user) => {
+  if (user) {
+    currentUser = user;
+    updateHeaderAvatar(user);
+    fbAnalytics.logEvent('login', { method: 'Google' });
+    const isFirst = await logUserToFirestore(user);
+    if (isFirst || !localStorage.getItem('aloud_onboarded')) {
+      showMainApp();
+      obStart(user);
+    } else {
+      showMainApp();
+      checkEncryptedKeyOnDrive();
+      if (gConnected) gSilentRefresh();
+    }
+  } else {
+    currentUser = null;
+    showWelcome();
+  }
+});
+
+// Show welcome until auth resolves
+showWelcome();
+
+// ─── Encryption ───────────────────────────────
+async function encryptApiKey(plaintext, pin) {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const iv   = crypto.getRandomValues(new Uint8Array(12));
+  const keyMat = await crypto.subtle.importKey(
+    'raw', new TextEncoder().encode(pin), 'PBKDF2', false, ['deriveKey']
+  );
+  const key = await crypto.subtle.deriveKey(
+    { name: 'PBKDF2', salt, iterations: 100000, hash: 'SHA-256' },
+    keyMat, { name: 'AES-GCM', length: 256 }, false, ['encrypt']
+  );
+  const ct  = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(plaintext));
+  const b64 = a => btoa(String.fromCharCode(...new Uint8Array(a)));
+  return { ct: b64(ct), salt: b64(salt.buffer), iv: b64(iv.buffer) };
+}
+
+async function decryptApiKey(enc, pin) {
+  const f64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  const keyMat = await crypto.subtle.importKey(
+    'raw', new TextEncoder().encode(pin), 'PBKDF2', false, ['deriveKey']
+  );
+  const key = await crypto.subtle.deriveKey(
+    { name: 'PBKDF2', salt: f64(enc.salt), iterations: 100000, hash: 'SHA-256' },
+    keyMat, { name: 'AES-GCM', length: 256 }, false, ['decrypt']
+  );
+  const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: f64(enc.iv) }, key, f64(enc.ct));
+  return new TextDecoder().decode(pt);
+}
+
+// ─── Onboarding ───────────────────────────────
+let obElKey = '';
+let obCurrentStep = 1;
+let onDriveConnected = null; // hook called when Drive connects
+
+function obStart(user) {
+  const name = user.displayName?.split(' ')[0] || 'there';
+  document.getElementById('ob-welcome-name').textContent = `Welcome, ${name}!`;
+  document.getElementById('ob-done-name').textContent    = `You're all set, ${name}!`;
+  if (user.photoURL) {
+    const av = document.getElementById('ob-avatar');
+    av.style.backgroundImage = `url(${user.photoURL})`;
+  }
+  document.getElementById('onboarding').classList.remove('hidden');
+  obGoTo(1);
+}
+
+function obGoTo(step) {
+  document.querySelectorAll('.ob-step').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.ob-dot').forEach((d, i) => d.classList.toggle('active', i < step));
+  document.getElementById(`ob-step-${step}`)?.classList.add('active');
+  obCurrentStep = step;
+}
+
+function obNext()      { obGoTo(obCurrentStep + 1); }
+function obSkipEl()    { obGoTo(4); }
+function obSkipPin()   { obGoTo(4); }
+function obSkipDrive() { obGoTo(5); }
+
+function obElNext() {
+  const key = document.getElementById('ob-el-key').value.trim();
+  if (key) { obElKey = key; elInit(key); obGoTo(3); }
+  else obGoTo(4);
+}
+
+async function obPinNext() {
+  const pin  = document.getElementById('ob-pin').value;
+  const pin2 = document.getElementById('ob-pin-confirm').value;
+  const err  = document.getElementById('ob-pin-error');
+  if (!/^\d{4,8}$/.test(pin))  { err.textContent = 'PIN must be 4–8 digits'; return; }
+  if (pin !== pin2)             { err.textContent = "PINs don't match"; return; }
+  err.textContent = '';
+  const encrypted = await encryptApiKey(obElKey, pin);
+  localStorage.setItem('aloud_el_encrypted', JSON.stringify(encrypted));
+  obGoTo(4);
+}
+
+async function obConnectDrive() {
+  const btn    = document.getElementById('ob-drive-btn');
+  const status = document.getElementById('ob-drive-status');
+  btn.disabled = true; btn.textContent = 'Connecting…';
+
+  onDriveConnected = async () => {
+    status.textContent = '✓ Connected to Google Drive';
+    status.className   = 'ob-drive-status ok';
+    btn.style.display  = 'none';
+    // Push encrypted key to Drive if we have one
+    const enc = localStorage.getItem('aloud_el_encrypted');
+    if (enc) await gdrivePush().catch(() => {});
+    setTimeout(() => obGoTo(5), 1200);
+  };
+
+  gConnect();
+}
+
+function obFinish() {
+  localStorage.setItem('aloud_onboarded', '1');
+  document.getElementById('onboarding').classList.add('hidden');
+  fbAnalytics.logEvent('onboarding_complete');
+  if (gConnected) gSilentRefresh();
+}
+
+// Called on returning devices — check if Drive has an encrypted key we don't have locally
+async function checkEncryptedKeyOnDrive() {
+  if (!gToken || localStorage.getItem('aloud_el_key')) return;
+  const saved = await gdrivePull().catch(() => null);
+  const enc   = saved && JSON.parse(localStorage.getItem('aloud_sync_el') || 'null');
+  if (enc) {
+    document.getElementById('pin-unlock').classList.remove('hidden');
+  }
+}
+
+async function obUnlockPin() {
+  const pin = document.getElementById('unlock-pin-input').value;
+  const err = document.getElementById('unlock-pin-error');
+  const enc = JSON.parse(localStorage.getItem('aloud_el_encrypted') || 'null');
+  if (!enc) { document.getElementById('pin-unlock').classList.add('hidden'); return; }
+  try {
+    const key = await decryptApiKey(enc, pin);
+    elInit(key);
+    err.textContent = '';
+    document.getElementById('pin-unlock').classList.add('hidden');
+    showToast('API key unlocked');
+  } catch {
+    err.textContent = 'Wrong PIN — try again';
+  }
+}
+
 // ─── State ───────────────────────────────────
 let words     = [];
 let chunks    = [];
@@ -263,6 +489,7 @@ function gSetConnected(on) {
   localStorage.setItem('aloud_gconnected', on ? '1' : '0');
   gConnectBtn.style.display  = on ? 'none' : '';
   gSyncRow.style.display     = on ? 'flex'  : 'none';
+  if (on && onDriveConnected) { onDriveConnected(); onDriveConnected = null; }
 }
 
 function loadGIS() {
@@ -347,7 +574,8 @@ function gBuildState() {
     rampEnabled,
     theme:       document.documentElement.getAttribute('data-theme') || 'dark',
     fontSize:    localStorage.getItem('aloud_fs') || '20',
-    reading:     rawText ? { text: rawText, word: curWord, chunk: curChunk } : null
+    reading:     rawText ? { text: rawText, word: curWord, chunk: curChunk } : null,
+    elEncrypted: JSON.parse(localStorage.getItem('aloud_el_encrypted') || 'null')
   };
 }
 
@@ -378,6 +606,7 @@ function gApplyState(s) {
     $('font-size-label').textContent = s.fontSize;
   }
   if (s.elVoiceId) { elVoiceId = s.elVoiceId; localStorage.setItem('aloud_el_voice', elVoiceId); }
+  if (s.elEncrypted) { localStorage.setItem('aloud_el_encrypted', JSON.stringify(s.elEncrypted)); }
   if (s.reading?.text) {
     try { localStorage.setItem(STORE, JSON.stringify({ text: s.reading.text, word: s.reading.word, chunk: s.reading.chunk, rate })); } catch {}
   }
@@ -425,8 +654,7 @@ gDisconnectBtn.addEventListener('click', () => {
   gSetStatus('Not connected');
   showToast('Disconnected from Google Drive');
 });
-// Auto-reconnect silently on load if previously connected
-if (gConnected && gClientId) gSilentRefresh();
+// Drive auto-reconnect is handled by fbAuth.onAuthStateChanged above
 
 // ─── Toast ───────────────────────────────────
 const toastEl = $('toast');
