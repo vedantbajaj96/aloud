@@ -243,18 +243,15 @@ const GDRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
 let gToken      = null;
 let gFileId     = null;
 let gSyncTimer  = null;
-let gClientId   = localStorage.getItem('aloud_gcid') || '';
+const gClientId = '659014267003-qbvcfh438ft1ftnelpg6ptakttc8u4gn.apps.googleusercontent.com';
 let gConnected  = localStorage.getItem('aloud_gconnected') === '1';
 let tokenClient = null;
 
-const gClientIdEl    = $('g-client-id');
 const gConnectBtn    = $('g-connect-btn');
 const gStatusText    = $('g-status-text');
 const gSyncRow       = $('g-sync-row');
 const gSyncBtn       = $('g-sync-btn');
 const gDisconnectBtn = $('g-disconnect-btn');
-
-if (gClientId) gClientIdEl.value = gClientId;
 
 function gSetStatus(msg, cls = '') {
   gStatusText.textContent = msg;
@@ -295,10 +292,6 @@ async function gInitTokenClient() {
 }
 
 async function gConnect() {
-  gClientId = gClientIdEl.value.trim();
-  if (!gClientId) { showToast('Paste your Google Client ID first'); return; }
-  localStorage.setItem('aloud_gcid', gClientId);
-  tokenClient = null; // reset so it re-initialises with new client id
   await gInitTokenClient();
   tokenClient.requestAccessToken({ prompt: 'consent' });
 }
@@ -432,12 +425,6 @@ gDisconnectBtn.addEventListener('click', () => {
   gSetStatus('Not connected');
   showToast('Disconnected from Google Drive');
 });
-gClientIdEl.addEventListener('change', e => {
-  gClientId = e.target.value.trim();
-  localStorage.setItem('aloud_gcid', gClientId);
-  tokenClient = null;
-});
-
 // Auto-reconnect silently on load if previously connected
 if (gConnected && gClientId) gSilentRefresh();
 
