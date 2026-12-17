@@ -1,5 +1,5 @@
-const CACHE = 'aloud-v1';
-const ASSETS = ['./index.html', './manifest.json', './icon.svg'];
+const CACHE = 'aloud-v2';
+const ASSETS = ['./index.html', './manifest.json', './assets/icon.svg', './src/styles.css', './src/app.js'];
 
 self.addEventListener('install', e =>
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)))
