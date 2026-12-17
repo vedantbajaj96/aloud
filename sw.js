@@ -1,4 +1,4 @@
-const CACHE = 'aloud-v5';
+const CACHE = 'aloud-v6';
 const ASSETS = ['./manifest.json', './assets/icon.svg', './src/styles.css', './src/app.js'];
 
 self.addEventListener('install', e => {
