@@ -78,7 +78,8 @@ fbAuth.onAuthStateChanged(async (user) => {
     updateHeaderAvatar(user);
     fbAnalytics.logEvent('login', { method: 'Google' });
     const isFirst = await logUserToFirestore(user);
-    if (isFirst || !localStorage.getItem('aloud_onboarded')) {
+    const hasKey = localStorage.getItem('aloud_el_key') || localStorage.getItem('aloud_el_encrypted');
+    if (isFirst || !localStorage.getItem('aloud_onboarded') || !hasKey) {
       showMainApp();
       obStart(user);
     } else {
